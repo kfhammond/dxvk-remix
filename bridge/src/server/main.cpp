@@ -110,6 +110,18 @@ using namespace remixapi::util;
 
 bool bDxvkModuleLoaded = false;
 std::chrono::steady_clock::time_point gTimeStart;
+std::atomic<uint32_t> gBeginSceneFailureCount = 0;
+std::atomic<uint32_t> gEndSceneFailureCount = 0;
+
+static void logD3DCallFailure(const char* functionName, HRESULT hresult, std::atomic<uint32_t>& counter) {
+  const uint32_t failureCount = counter.fetch_add(1) + 1;
+  if (failureCount <= 32 || (failureCount % 256) == 0) {
+    Logger::warn(format_string("%s failed on bridge server with HRESULT 0x%08x (count=%u)",
+                               functionName,
+                               static_cast<uint32_t>(hresult),
+                               failureCount));
+  }
+}
 
 // Shared memory and IPC channels
 Guid gUniqueIdentifier;
@@ -1058,7 +1070,9 @@ void ProcessDeviceCommandQueue() {
       {
         GET_RES(pD3DDevice, gpD3DDevices);
         const auto hresult = pD3DDevice->BeginScene();
-        assert(SUCCEEDED(hresult));
+        if (FAILED(hresult)) {
+          logD3DCallFailure("IDirect3DDevice9Ex_BeginScene", hresult, gBeginSceneFailureCount);
+        }
         SEND_OPTIONAL_SERVER_RESPONSE(hresult, currentUID);
         break;
       }
@@ -1066,7 +1080,9 @@ void ProcessDeviceCommandQueue() {
       {
         GET_RES(pD3DDevice, gpD3DDevices);
         const auto hresult = pD3DDevice->EndScene();
-        assert(SUCCEEDED(hresult));
+        if (FAILED(hresult)) {
+          logD3DCallFailure("IDirect3DDevice9Ex_EndScene", hresult, gEndSceneFailureCount);
+        }
         SEND_OPTIONAL_SERVER_RESPONSE(hresult, currentUID);
         break;
       }

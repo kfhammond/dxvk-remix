@@ -36,6 +36,8 @@
 /external
 **/_batch_output/**
 /public/bin/
+/nv-private/
+/tests/rtx/dxvk_rt_testing/
 *.log
 .build-venv/
 .venv/

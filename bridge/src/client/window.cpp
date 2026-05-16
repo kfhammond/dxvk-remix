@@ -200,7 +200,7 @@ bool remixMsg(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
   const bool uiWasActive = RemixState::isUIActive();
 
   // Process remix renderer-related messages
-  if (gpRemixMessageChannel->onMessage(msg, wParam, lParam)) {
+  if (gpRemixMessageChannel && gpRemixMessageChannel->onMessage(msg, wParam, lParam)) {
     if (!uiWasActive && RemixState::isUIActive()) {
       // Remix UI has been activated - unstick modifier keys at application side
       auto unstick = [hWnd](uint32_t vk) {
@@ -224,7 +224,9 @@ bool remixMsg(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
   }
 
   // Process server-related messages
-  gpServerMessageChannel->onMessage(msg, wParam, lParam);
+  if (gpServerMessageChannel) {
+    gpServerMessageChannel->onMessage(msg, wParam, lParam);
+  }
 
   if (RemixState::isUIActive()) {
     // ImGUI attempts to track when mouse leaves the window area using Windows API.
@@ -268,7 +270,7 @@ bool remixMsg(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
   const bool doForward = msg != WM_INPUT;
 
   // Forward to remix renderer
-  if (doForward) {
+  if (doForward && gpRemixMessageChannel) {
     gpRemixMessageChannel->send(msg, wParam, lParam);
   }
 

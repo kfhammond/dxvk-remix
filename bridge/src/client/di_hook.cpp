@@ -106,8 +106,11 @@ private:
   static void forwardMessage(const WndMsg& wm) {
     const DeviceType devType =
       (wm.msg >= WM_MOUSEFIRST && wm.msg <= WM_MOUSELAST) ? DeviceType::Mouse : DeviceType::Keyboard;
-    // Bail when input is not exclusive OR policy says no
-    if(!s_bIsExclusive[devType] || !evaluatePolicy(devType)) {
+    const auto policy = s_forwardPolicies[devType];
+
+    // "Always" is used for legacy games that capture DirectInput without
+    // reliably reporting exclusive cooperative mode to the bridge.
+    if((policy != ForwardPolicy::Always && !s_bIsExclusive[devType]) || !evaluatePolicy(devType)) {
       return;
     }
     WndProc::invokeRemixWndProc(wm.msg, wm.wParam, wm.lParam);
