@@ -816,6 +816,6 @@ if dxvk_is_ninja
   endif
 endif # dxvk_is_ninja
 
-if fs.is_dir('nv-private')
+if fs.exists('nv-private/meson.build')
   subdir('nv-private')
 endif

@@ -558,6 +558,23 @@ namespace dxvk {
     // TODO(REMIX-760): Support reverse engineering pre-transformed vertices
     if (d3d9State().vertexDecl != nullptr) {
       if (d3d9State().vertexDecl->TestFlag(D3D9VertexDeclFlag::HasPositionT)) {
+        const Matrix4 worldToView = d3d9State().transforms[GetTransformIndex(D3DTS_VIEW)];
+        const Matrix4 viewToProjection = d3d9State().transforms[GetTransformIndex(D3DTS_PROJECTION)];
+        if (!isIdentityExact(worldToView) && !isIdentityExact(viewToProjection)) {
+          static uint32_t s_positionTExternalCameraCount = 0;
+          if (s_positionTExternalCameraCount++ < 96) {
+            Logger::info(str::format(
+              "[DarkenedSkye-CameraDiag] positionTExternalCamera sample=", s_positionTExternalCameraCount - 1,
+              " V=", darkenedSkyeMatrixBrief(worldToView),
+              " P=", darkenedSkyeMatrixBrief(viewToProjection)));
+          }
+
+          m_parent->EmitCs([worldToView, viewToProjection](DxvkContext* ctx) {
+            static_cast<RtxContext*>(ctx)->getSceneManager().getCameraManager()
+              .processExternalCamera(CameraType::Main, worldToView, viewToProjection);
+          });
+        }
+
         ONCE(Logger::info("[RTX-Compatibility-Info] Skipped drawcall, using pre-transformed vertices which isn't currently supported."));
         return { RtxGeometryStatus::Rasterized, false };
       }
