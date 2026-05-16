@@ -61,6 +61,48 @@
 namespace dxvk {
   static const bool s_explicitFlush = (env::getEnvVar("DXVK_EXPLICIT_FLUSH") == "1");
 
+  namespace {
+    const char* darkenedSkyeTransformName(const uint32_t idx) {
+      if (idx == GetTransformIndex(D3DTS_VIEW)) {
+        return "View";
+      }
+      if (idx == GetTransformIndex(D3DTS_PROJECTION)) {
+        return "Projection";
+      }
+      if (idx == GetTransformIndex(D3DTS_WORLD)) {
+        return "World0";
+      }
+      return "Other";
+    }
+
+    std::string darkenedSkyeMatrixBrief(const Matrix4& m) {
+      return str::format(
+        "[[", m[0][0], ",", m[0][1], ",", m[0][2], ",", m[0][3],
+        "],[", m[1][0], ",", m[1][1], ",", m[1][2], ",", m[1][3],
+        "],[", m[2][0], ",", m[2][1], ",", m[2][2], ",", m[2][3],
+        "],[", m[3][0], ",", m[3][1], ",", m[3][2], ",", m[3][3], "]]");
+    }
+
+    void darkenedSkyeLogTransform(const char* source, const uint32_t idx, const Matrix4& matrix) {
+      if (idx != GetTransformIndex(D3DTS_VIEW) &&
+          idx != GetTransformIndex(D3DTS_PROJECTION) &&
+          idx != GetTransformIndex(D3DTS_WORLD)) {
+        return;
+      }
+
+      static uint32_t s_count = 0;
+      if (s_count++ >= 96) {
+        return;
+      }
+
+      Logger::info(str::format(
+        "[DarkenedSkye-CameraDiag] ", source,
+        " transform=", darkenedSkyeTransformName(idx),
+        " idx=", idx,
+        " matrix=", darkenedSkyeMatrixBrief(matrix)));
+    }
+  }
+
   D3D9DeviceEx::D3D9DeviceEx(
           D3D9InterfaceEx*       pParent,
           D3D9Adapter*           pAdapter,
@@ -1761,6 +1803,7 @@ namespace dxvk {
     uint32_t idx = GetTransformIndex(TransformState);
 
     m_state.transforms[idx] = m_state.transforms[idx] * ConvertMatrix(pMatrix);
+    darkenedSkyeLogTransform("MultiplyTransform", idx, m_state.transforms[idx]);
 
     m_flags.set(D3D9DeviceFlag::DirtyFFVertexData);
 
@@ -4106,6 +4149,7 @@ namespace dxvk {
       return m_recorder->SetStateTransform(idx, pMatrix);
 
     m_state.transforms[idx] = ConvertMatrix(pMatrix);
+    darkenedSkyeLogTransform("SetTransform", idx, m_state.transforms[idx]);
 
     m_flags.set(D3D9DeviceFlag::DirtyFFVertexData);
 

@@ -29,6 +29,70 @@ namespace {
 
 namespace dxvk {
 
+  namespace {
+    std::string darkenedSkyeMatrixBrief(const Matrix4& m) {
+      return str::format(
+        "[[", m[0][0], ",", m[0][1], ",", m[0][2], ",", m[0][3],
+        "],[", m[1][0], ",", m[1][1], ",", m[1][2], ",", m[1][3],
+        "],[", m[2][0], ",", m[2][1], ",", m[2][2], ",", m[2][3],
+        "],[", m[3][0], ",", m[3][1], ",", m[3][2], ",", m[3][3], "]]");
+    }
+
+    const char* darkenedSkyeCameraTypeName(const CameraType::Enum type) {
+      switch (type) {
+      case CameraType::Unknown:         return "Unknown";
+      case CameraType::Main:            return "Main";
+      case CameraType::Sky:             return "Sky";
+      case CameraType::ViewModel:       return "ViewModel";
+      case CameraType::RenderToTexture: return "RenderToTexture";
+      case CameraType::Portal0:         return "Portal0";
+      case CameraType::Portal1:         return "Portal1";
+      case CameraType::Count:           return "Count";
+      }
+      return "Unknown";
+    }
+
+    void darkenedSkyeLogCameraDecision(
+            const char*                    reason,
+            const DrawCallState&           input,
+            const DecomposeProjectionParams* projection = nullptr,
+            const CameraType::Enum         cameraType = CameraType::Unknown) {
+      static uint32_t s_count = 0;
+      if (s_count++ >= 96) {
+        return;
+      }
+
+      std::string projectionInfo;
+      if (projection != nullptr) {
+        projectionInfo = str::format(
+          " fov=", projection->fov,
+          " aspect=", projection->aspectRatio,
+          " near=", projection->nearPlane,
+          " far=", projection->farPlane,
+          " shearX=", projection->shearX,
+          " shearY=", projection->shearY,
+          " isLHS=", projection->isLHS);
+      }
+
+      Logger::info(str::format(
+        "[DarkenedSkye-CameraDiag] cameraDecision sample=", s_count - 1,
+        " reason=", reason,
+        " cameraType=", darkenedSkyeCameraTypeName(cameraType),
+        projectionInfo,
+        " drawId=", input.drawCallID,
+        " drawingToRTT=", input.isDrawingToRaytracedRenderTarget,
+        " usingRTT=", input.isUsingRaytracedRenderTarget,
+        " worldIdentity=", isIdentityExact(input.getTransformData().objectToWorld),
+        " objectToViewIdentity=", isIdentityExact(input.getTransformData().objectToView),
+        " viewIdentity=", isIdentityExact(input.getTransformData().worldToView),
+        " projectionIdentity=", isIdentityExact(input.getTransformData().viewToProjection),
+        " W=", darkenedSkyeMatrixBrief(input.getTransformData().objectToWorld),
+        " OV=", darkenedSkyeMatrixBrief(input.getTransformData().objectToView),
+        " V=", darkenedSkyeMatrixBrief(input.getTransformData().worldToView),
+        " P=", darkenedSkyeMatrixBrief(input.getTransformData().viewToProjection)));
+    }
+  }
+
   CameraManager::CameraManager(DxvkDevice* device) : CommonDeviceObject(device) {
     for (int i = 0; i < CameraType::Count; i++) {
       m_cameras[i].setCameraType(CameraType::Enum(i));
@@ -48,12 +112,14 @@ namespace dxvk {
   CameraType::Enum CameraManager::processCameraData(const DrawCallState& input) {
     // If theres no real camera data here - bail
     if (isIdentityExact(input.getTransformData().viewToProjection)) {
+      darkenedSkyeLogCameraDecision("identity-projection", input);
       return input.testCategoryFlags(InstanceCategories::Sky) ? CameraType::Sky : CameraType::Unknown;
     }
 
     switch (RtxOptions::fusedWorldViewMode()) {
     case FusedWorldViewMode::None:
       if (input.getTransformData().objectToView == input.getTransformData().objectToWorld && !isIdentityExact(input.getTransformData().objectToView)) {
+        darkenedSkyeLogCameraDecision("object-to-view-equals-object-to-world", input);
         return input.testCategoryFlags(InstanceCategories::Sky) ? CameraType::Sky : CameraType::Unknown;
       }
       break;
@@ -86,6 +152,7 @@ namespace dxvk {
 
     if (std::abs(decomposeProjectionParams.shearX) > 0.01f || !isFovValid(decomposeProjectionParams.fov)) {
       ONCE(Logger::warn("[RTX] CameraManager: rejected an invalid camera"));
+      darkenedSkyeLogCameraDecision("invalid-projection", input, &decomposeProjectionParams);
       return input.getCategoryFlags().test(InstanceCategories::Sky) ? CameraType::Sky : CameraType::Unknown;
     }
 
@@ -154,6 +221,8 @@ namespace dxvk {
         decomposeProjectionParams.isLHS
       );
     }
+
+    darkenedSkyeLogCameraDecision("accepted", input, &decomposeProjectionParams, cameraType);
 
 
     if (shouldUpdateMainCamera && RtCameraSequence::mode() == RtCameraSequence::Mode::Record) {

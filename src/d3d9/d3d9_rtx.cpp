@@ -24,6 +24,25 @@ namespace dxvk {
   // We only look at RT 0 currently.
   const uint32_t kRenderTargetIndex = 0;
 
+  namespace {
+    const char* darkenedSkyeStatusName(const RtxGeometryStatus status) {
+      switch (status) {
+      case RtxGeometryStatus::Ignored:    return "Ignored";
+      case RtxGeometryStatus::RayTraced:  return "RayTraced";
+      case RtxGeometryStatus::Rasterized: return "Rasterized";
+      }
+      return "Unknown";
+    }
+
+    std::string darkenedSkyeMatrixBrief(const Matrix4& m) {
+      return str::format(
+        "[[", m[0][0], ",", m[0][1], ",", m[0][2], ",", m[0][3],
+        "],[", m[1][0], ",", m[1][1], ",", m[1][2], ",", m[1][3],
+        "],[", m[2][0], ",", m[2][1], ",", m[2][2], ",", m[2][3],
+        "],[", m[3][0], ",", m[3][1], ",", m[3][2], ",", m[3][3], "]]");
+    }
+  }
+
   #define CATEGORIES_REQUIRE_DRAW_CALL_STATE  InstanceCategories::Sky, InstanceCategories::Terrain
   #define CATEGORIES_REQUIRE_GEOMETRY_COPY    InstanceCategories::Terrain, InstanceCategories::WorldUI
 
@@ -347,6 +366,20 @@ namespace dxvk {
     // sanitize those or there be nans.
     transformData.sanitize();
 
+    static uint32_t s_cameraStateDiagCount = 0;
+    if (s_cameraStateDiagCount++ < 64) {
+      Logger::info(str::format(
+        "[DarkenedSkye-CameraDiag] drawState sample=", s_cameraStateDiagCount - 1,
+        " programmableVS=", m_parent->UseProgrammableVS(),
+        " programmablePS=", m_parent->UseProgrammablePS(),
+        " worldIdentity=", isIdentityExact(transformData.objectToWorld),
+        " viewIdentity=", isIdentityExact(transformData.worldToView),
+        " projectionIdentity=", isIdentityExact(transformData.viewToProjection),
+        " W=", darkenedSkyeMatrixBrief(transformData.objectToWorld),
+        " V=", darkenedSkyeMatrixBrief(transformData.worldToView),
+        " P=", darkenedSkyeMatrixBrief(transformData.viewToProjection)));
+    }
+
     if (m_flags.test(D3D9RtxFlag::DirtyClipPlanes)) {
       m_flags.clr(D3D9RtxFlag::DirtyClipPlanes);
 
@@ -577,6 +610,35 @@ namespace dxvk {
     }
 
     const auto [status, triggerRtxInjection] = makeDrawCallType(drawContext);
+
+    static uint32_t s_prepareDrawDiagCount = 0;
+    if (s_prepareDrawDiagCount++ < 160) {
+      bool hasPositionT = false;
+      if (d3d9State().vertexDecl != nullptr) {
+        hasPositionT = d3d9State().vertexDecl->TestFlag(D3D9VertexDeclFlag::HasPositionT);
+      }
+
+      std::string rtInfo = "none";
+      if (d3d9State().renderTargets[kRenderTargetIndex] != nullptr) {
+        const auto* desc = d3d9State().renderTargets[kRenderTargetIndex]->GetCommonTexture()->Desc();
+        rtInfo = str::format(desc->Width, "x", desc->Height,
+                             " format=", desc->Format,
+                             " backBuffer=", desc->IsBackBuffer,
+                             " attachmentOnly=", desc->IsAttachmentOnly);
+      }
+
+      Logger::info(str::format(
+        "[DarkenedSkye-CameraDiag] prepareDraw sample=", s_prepareDrawDiagCount - 1,
+        " drawId=", m_activeDrawCallState.drawCallID,
+        " status=", darkenedSkyeStatusName(status),
+        " triggerRtxInjection=", triggerRtxInjection,
+        " primitiveType=", drawContext.PrimitiveType,
+        " primitiveCount=", drawContext.PrimitiveCount,
+        " programmableVS=", m_parent->UseProgrammableVS(),
+        " programmablePS=", m_parent->UseProgrammablePS(),
+        " hasPositionT=", hasPositionT,
+        " rt=", rtInfo));
+    }
 
     // When raytracing is enabled we want to completely remove the ignored drawcalls from further processing as early as possible
     const PrepareDrawFlags prepareFlagsForIgnoredDraws = RtxOptions::enableRaytracing()
