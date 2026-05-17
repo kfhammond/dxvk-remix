@@ -8,6 +8,7 @@
 
 #include "d3d9_rtx.h"
 #include "d3d9_device.h"
+#include "d3d9_swapchain.h"
 
 #include "../util/util_fastops.h"
 #include "../util/util_math.h"
@@ -850,9 +851,30 @@ namespace dxvk {
     // Flush any pending game and RTX work
     m_parent->Flush();
 
+    Rc<DxvkImage> explicitTargetImage = nullptr;
+    if (darkenedSkyeUseExplicitBackbufferInjectTarget() &&
+        m_parent->m_implicitSwapchain != nullptr &&
+        m_parent->m_implicitSwapchain->GetBackBuffer(0) != nullptr) {
+      explicitTargetImage =
+        m_parent->m_implicitSwapchain->GetBackBuffer(0)->GetCommonTexture()->GetImage();
+    }
+
+    static uint32_t s_darkenedSkyeTriggerInjectDiagCount = 0;
+    if (darkenedSkyeUseExplicitBackbufferInjectTarget() &&
+        s_darkenedSkyeTriggerInjectDiagCount < 120) {
+      const auto targetExtent = explicitTargetImage != nullptr
+        ? explicitTargetImage->info().extent
+        : VkExtent3D { 0, 0, 0 };
+      Logger::info(str::format(
+        "[DarkenedSkye-TriggerInjectDiag] useExplicitBackbufferTarget=1 explicitBackbufferTarget=",
+        explicitTargetImage != nullptr,
+        " extent=", targetExtent.width, "x", targetExtent.height));
+      s_darkenedSkyeTriggerInjectDiagCount++;
+    }
+
     // Send command to inject RTX
-    m_parent->EmitCs([cReflexFrameId = GetReflexFrameId()](DxvkContext* ctx) {
-      static_cast<RtxContext*>(ctx)->injectRTX(cReflexFrameId);
+    m_parent->EmitCs([cReflexFrameId = GetReflexFrameId(), explicitTargetImage](DxvkContext* ctx) {
+      static_cast<RtxContext*>(ctx)->injectRTX(cReflexFrameId, explicitTargetImage);
     });
   }
 

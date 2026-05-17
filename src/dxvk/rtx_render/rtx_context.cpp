@@ -762,7 +762,9 @@ namespace dxvk {
           blitImageHelper(this, srcImage, targetImage, VkFilter::VK_FILTER_NEAREST);
         }
 
-        if (RtxOptions::darkenedSkyeForceInjectTargetImage()) {
+        const bool darkenedSkyeForceInjectTargetImage =
+          RtxOptions::darkenedSkyeForceInjectTargetImage();
+        if (darkenedSkyeForceInjectTargetImage) {
           DxvkImageViewCreateInfo darkenedSkyeTargetViewInfo = { };
           darkenedSkyeTargetViewInfo.type = VK_IMAGE_VIEW_TYPE_2D;
           darkenedSkyeTargetViewInfo.format = targetImage->info().format;
@@ -785,16 +787,19 @@ namespace dxvk {
             darkenedSkyeTargetView,
             VK_IMAGE_ASPECT_COLOR_BIT,
             darkenedSkyeTargetClear);
+        }
 
-          static uint32_t s_darkenedSkyeInjectTargetDiagCount = 0;
-          if (s_darkenedSkyeInjectTargetDiagCount < 120) {
-            Logger::info(str::format(
-              "[DarkenedSkye-InjectTargetDiag] forceInjectTargetImage=1 explicitTarget=",
-              darkenedSkyeInjectHadExplicitTarget,
-              " extent=", targetImage->info().extent.width, "x", targetImage->info().extent.height,
-              " format=", targetImage->info().format));
-            s_darkenedSkyeInjectTargetDiagCount++;
-          }
+        const bool darkenedSkyeLogInjectTarget =
+          darkenedSkyeForceInjectTargetImage || m_common->metaComposite().darkenedSkyeForceCompositeOutput();
+        static uint32_t s_darkenedSkyeInjectTargetDiagCount = 0;
+        if (darkenedSkyeLogInjectTarget && s_darkenedSkyeInjectTargetDiagCount < 120) {
+          Logger::info(str::format(
+            "[DarkenedSkye-InjectTargetDiag] forceInjectTargetImage=",
+            darkenedSkyeForceInjectTargetImage,
+            " explicitTarget=", darkenedSkyeInjectHadExplicitTarget,
+            " extent=", targetImage->info().extent.width, "x", targetImage->info().extent.height,
+            " format=", targetImage->info().format));
+          s_darkenedSkyeInjectTargetDiagCount++;
         }
 
         // Log stats when an image is taken
