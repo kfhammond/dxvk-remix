@@ -628,12 +628,17 @@ namespace dxvk {
 
     const auto [status, triggerRtxInjection] = makeDrawCallType(drawContext);
 
+    bool hasPositionT = false;
+    if (d3d9State().vertexDecl != nullptr) {
+      hasPositionT = d3d9State().vertexDecl->TestFlag(D3D9VertexDeclFlag::HasPositionT);
+    }
+
     static uint32_t s_prepareDrawDiagCount = 0;
-    if (s_prepareDrawDiagCount++ < 160) {
-      bool hasPositionT = false;
-      if (d3d9State().vertexDecl != nullptr) {
-        hasPositionT = d3d9State().vertexDecl->TestFlag(D3D9VertexDeclFlag::HasPositionT);
-      }
+    static uint32_t s_prepareDrawFocusedDiagCount = 0;
+    const uint32_t prepareDrawDiagSample = s_prepareDrawDiagCount++;
+    const bool focusedPrepareDrawDiag = !hasPositionT || status == RtxGeometryStatus::RayTraced;
+    const uint32_t focusedPrepareDrawDiagSample = focusedPrepareDrawDiag ? s_prepareDrawFocusedDiagCount++ : UINT32_MAX;
+    if (prepareDrawDiagSample < 160 || (focusedPrepareDrawDiag && focusedPrepareDrawDiagSample < 256)) {
 
       std::string rtInfo = "none";
       if (d3d9State().renderTargets[kRenderTargetIndex] != nullptr) {
@@ -645,7 +650,8 @@ namespace dxvk {
       }
 
       Logger::info(str::format(
-        "[DarkenedSkye-CameraDiag] prepareDraw sample=", s_prepareDrawDiagCount - 1,
+        "[DarkenedSkye-CameraDiag] prepareDraw sample=", prepareDrawDiagSample,
+        " focusedSample=", focusedPrepareDrawDiag ? focusedPrepareDrawDiagSample : -1,
         " drawId=", m_activeDrawCallState.drawCallID,
         " status=", darkenedSkyeStatusName(status),
         " triggerRtxInjection=", triggerRtxInjection,
@@ -807,6 +813,22 @@ namespace dxvk {
     assert(status == RtxGeometryStatus::RayTraced);
 
     const bool preserveOriginalDraw = needVertexCapture;
+
+    static uint32_t s_commitGeometryDiagCount = 0;
+    if (s_commitGeometryDiagCount++ < 256) {
+      Logger::info(str::format(
+        "[DarkenedSkye-CameraDiag] commitGeometry sample=", s_commitGeometryDiagCount - 1,
+        " drawId=", m_activeDrawCallState.drawCallID,
+        " primitiveType=", drawContext.PrimitiveType,
+        " primitiveCount=", drawContext.PrimitiveCount,
+        " vertexCount=", geoData.vertexCount,
+        " indexCount=", geoData.indexCount,
+        " programmableVS=", m_activeDrawCallState.usesVertexShader,
+        " programmablePS=", m_activeDrawCallState.usesPixelShader,
+        " zEnable=", m_activeDrawCallState.zEnable,
+        " zWrite=", m_activeDrawCallState.zWriteEnable,
+        " preserveOriginalDraw=", preserveOriginalDraw));
+    }
 
     return
       PrepareDrawFlag::CommitToRayTracing |
