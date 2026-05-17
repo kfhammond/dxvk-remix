@@ -677,9 +677,22 @@ namespace dxvk {
       // Bind all resources required for this drawcall to context first (i.e. render targets)
       m_parent->PrepareDraw(drawContext.PrimitiveType);
 
-      triggerInjectRTX();
+      const bool deferInjectToEndFrame = darkenedSkyeDeferInjectToEndFrame();
+      static uint32_t s_darkenedSkyeDeferredInjectDiagCount = 0;
+      if (deferInjectToEndFrame && s_darkenedSkyeDeferredInjectDiagCount < 120) {
+        Logger::info(str::format(
+          "[DarkenedSkye-TriggerInjectDiag] deferredToEndFrame=1 drawId=",
+          m_activeDrawCallState.drawCallID,
+          " primitiveType=", drawContext.PrimitiveType,
+          " primitiveCount=", drawContext.PrimitiveCount));
+        s_darkenedSkyeDeferredInjectDiagCount++;
+      }
 
-      m_rtxInjectTriggered = true;
+      if (!deferInjectToEndFrame) {
+        triggerInjectRTX();
+        m_rtxInjectTriggered = true;
+      }
+
       return PrepareDrawFlag::PreserveDrawCallAndItsState;
     }
 
