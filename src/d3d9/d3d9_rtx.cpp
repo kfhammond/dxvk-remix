@@ -812,6 +812,15 @@ namespace dxvk {
 
     assert(status == RtxGeometryStatus::RayTraced);
 
+    const bool darkenedSkyeReplayVisualProbe =
+      !hasPositionT &&
+      !m_parent->UseProgrammableVS() &&
+      !m_parent->UseProgrammablePS() &&
+      !m_activeDrawCallState.zEnable &&
+      !m_activeDrawCallState.zWriteEnable &&
+      d3d9State().renderTargets[kRenderTargetIndex] != nullptr &&
+      d3d9State().renderTargets[kRenderTargetIndex]->GetCommonTexture()->Desc()->IsBackBuffer;
+
     const bool preserveOriginalDraw = needVertexCapture;
 
     static uint32_t s_commitGeometryDiagCount = 0;
@@ -827,6 +836,7 @@ namespace dxvk {
         " programmablePS=", m_activeDrawCallState.usesPixelShader,
         " zEnable=", m_activeDrawCallState.zEnable,
         " zWrite=", m_activeDrawCallState.zWriteEnable,
+        " replayVisualProbe=", darkenedSkyeReplayVisualProbe,
         " preserveOriginalDraw=", preserveOriginalDraw));
     }
 
