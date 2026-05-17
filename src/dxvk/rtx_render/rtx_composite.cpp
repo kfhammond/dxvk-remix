@@ -449,6 +449,21 @@ namespace dxvk {
     compositeArgs.compositeSecondaryCombinedDiffuse = compositeSecondaryCombinedDiffuse();
     compositeArgs.compositeSecondaryCombinedSpecular = compositeSecondaryCombinedSpecular();
 
+    static uint32_t s_darkenedSkyeCompositeDiagCount = 0;
+    if (s_darkenedSkyeCompositeDiagCount < 120) {
+      Logger::info(str::format(
+        "[DarkenedSkye-CompositeDiag] compositeArgs sample=", s_darkenedSkyeCompositeDiagCount,
+        " debugView=", compositeArgs.debugViewIdx,
+        " primaryDirectDiffuse=", static_cast<uint32_t>(compositeArgs.compositePrimaryDirectDiffuse),
+        " primaryDirectSpecular=", static_cast<uint32_t>(compositeArgs.compositePrimaryDirectSpecular),
+        " primaryIndirectDiffuse=", static_cast<uint32_t>(compositeArgs.compositePrimaryIndirectDiffuse),
+        " primaryIndirectSpecular=", static_cast<uint32_t>(compositeArgs.compositePrimaryIndirectSpecular),
+        " secondaryCombinedDiffuse=", static_cast<uint32_t>(compositeArgs.compositeSecondaryCombinedDiffuse),
+        " secondaryCombinedSpecular=", static_cast<uint32_t>(compositeArgs.compositeSecondaryCombinedSpecular),
+        " skipDrawCallsPostRTXInjection=", RtxOptions::skipDrawCallsPostRTXInjection()));
+      s_darkenedSkyeCompositeDiagCount++;
+    }
+
     compositeArgs.enableStochasticAlphaBlend = enableStochasticAlphaBlend();
     compositeArgs.stochasticAlphaBlendEnableFilter = stochasticAlphaBlendEnableFilter();
     compositeArgs.stochasticAlphaBlendUseNeighborSearch = stochasticAlphaBlendUseNeighborSearch();
