@@ -1200,6 +1200,28 @@ namespace dxvk {
       m_parent->m_rtx.OnPresent(m_imageViews.at(imageIndex)->image());
       // NV-DXVK end
 
+      const bool darkenedSkyeForcePresentedImage =
+        RtxOptions::darkenedSkyeForcePresentedImage();
+      if (darkenedSkyeForcePresentedImage) {
+        VkClearValue darkenedSkyePresentClear = { };
+        darkenedSkyePresentClear.color.float32[0] = 0.0f;
+        darkenedSkyePresentClear.color.float32[1] = 1.0f;
+        darkenedSkyePresentClear.color.float32[2] = 1.0f;
+        darkenedSkyePresentClear.color.float32[3] = 1.0f;
+        m_context->clearRenderTarget(
+          m_imageViews.at(imageIndex),
+          VK_IMAGE_ASPECT_COLOR_BIT,
+          darkenedSkyePresentClear);
+
+        static uint32_t s_darkenedSkyePresentDiagCount = 0;
+        if (s_darkenedSkyePresentDiagCount < 120) {
+          Logger::info(str::format(
+            "[DarkenedSkye-PresentDiag] forcePresentedImage=1 imageIndex=", imageIndex,
+            " extent=", info.imageExtent.width, "x", info.imageExtent.height));
+          s_darkenedSkyePresentDiagCount++;
+        }
+      }
+
       if (i + 1 >= SyncInterval)
         m_context->signal(m_frameLatencySignal, m_frameId);
 
