@@ -1185,6 +1185,26 @@ namespace dxvk {
         {  int32_t(m_dstRect.left),                    int32_t(m_dstRect.top)                    },
         { uint32_t(m_dstRect.right - m_dstRect.left), uint32_t(m_dstRect.bottom - m_dstRect.top) } };
       
+      if (RtxOptions::darkenedSkyeForcePresentBackbufferImage()) {
+        VkClearValue darkenedSkyeBackbufferClear = { };
+        darkenedSkyeBackbufferClear.color.float32[0] = 0.0f;
+        darkenedSkyeBackbufferClear.color.float32[1] = 1.0f;
+        darkenedSkyeBackbufferClear.color.float32[2] = 0.0f;
+        darkenedSkyeBackbufferClear.color.float32[3] = 1.0f;
+        m_context->clearRenderTarget(
+          swapImageView,
+          VK_IMAGE_ASPECT_COLOR_BIT,
+          darkenedSkyeBackbufferClear);
+
+        static uint32_t s_darkenedSkyePresentBackbufferDiagCount = 0;
+        if (s_darkenedSkyePresentBackbufferDiagCount < 120) {
+          Logger::info(str::format(
+            "[DarkenedSkye-PresentBackbufferDiag] forcePresentBackbufferImage=1 extent=",
+            swapImage->info().extent.width, "x", swapImage->info().extent.height,
+            " format=", swapImage->info().format));
+          s_darkenedSkyePresentBackbufferDiagCount++;
+        }
+      }
 
       m_blitter->presentImage(m_context.ptr(),
         m_imageViews.at(imageIndex), dstRect,

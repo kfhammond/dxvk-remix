@@ -517,6 +517,7 @@ namespace dxvk {
     RTX_OPTION("rtx", bool, enableSecondaryBounces, true, "Enables indirect lighting (lighting from diffuse/specular bounces to one or more other surfaces) on surfaces when set to true, otherwise disables it.");
     RTX_OPTION("rtx", bool, darkenedSkyeForcePresentedImage, false, "Forces the D3D9 swapchain WSI image to cyan for Darkened Skye present-path routing diagnostics.");
     RTX_OPTION("rtx", bool, darkenedSkyeForceInjectTargetImage, false, "Forces the active RTX injection target image to yellow for Darkened Skye target-routing diagnostics.");
+    RTX_OPTION("rtx", bool, darkenedSkyeForcePresentBackbufferImage, false, "Forces the D3D9 swapchain backbuffer image to green immediately before it is copied to WSI.");
       
     // Needs to be > 0
     RTX_OPTION_ARGS("rtx", float, uniqueObjectDistance, 300.f, "The distance (in game units) that an object can move in a single frame before it is no longer considered the same object.\n"
