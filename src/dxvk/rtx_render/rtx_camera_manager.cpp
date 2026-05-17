@@ -248,8 +248,10 @@ namespace dxvk {
                                             const Matrix4& viewToProjection) {
     DecomposeProjectionParams decomposeProjectionParams = getOrDecomposeProjection(viewToProjection);
 
-    getCamera(type).update(
-      m_device->getCurrentFrameId(),
+    const uint32_t frameId = m_device->getCurrentFrameId();
+    auto& camera = getCamera(type);
+    const bool isCameraCut = camera.update(
+      frameId,
       worldToView,
       viewToProjection,
       decomposeProjectionParams.fov,
@@ -257,6 +259,32 @@ namespace dxvk {
       decomposeProjectionParams.nearPlane,
       decomposeProjectionParams.farPlane,
       decomposeProjectionParams.isLHS);
+
+    if (isCameraCut && type == CameraType::Main) {
+      m_lastCameraCutFrameId = frameId;
+    }
+    m_lastSetCameraType = type;
+
+    static uint32_t s_externalCameraCount = 0;
+    if (s_externalCameraCount++ < 96) {
+      const Vector3 position = camera.getPosition(false);
+      const Vector3 direction = camera.getDirection(false);
+      Logger::info(str::format(
+        "[DarkenedSkye-CameraDiag] externalCameraUpdate sample=", s_externalCameraCount - 1,
+        " cameraType=", darkenedSkyeCameraTypeName(type),
+        " frame=", frameId,
+        " valid=", camera.isValid(frameId),
+        " cut=", isCameraCut,
+        " fov=", decomposeProjectionParams.fov,
+        " aspect=", decomposeProjectionParams.aspectRatio,
+        " near=", decomposeProjectionParams.nearPlane,
+        " far=", decomposeProjectionParams.farPlane,
+        " isLHS=", decomposeProjectionParams.isLHS,
+        " pos=(", position.x, ",", position.y, ",", position.z, ")",
+        " dir=(", direction.x, ",", direction.y, ",", direction.z, ")",
+        " V=", darkenedSkyeMatrixBrief(worldToView),
+        " P=", darkenedSkyeMatrixBrief(viewToProjection)));
+    }
   }
 
     DecomposeProjectionParams CameraManager::getOrDecomposeProjection(const Matrix4& viewToProjection) {
