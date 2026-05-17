@@ -74,7 +74,7 @@ struct CompositeArgs {
   uint8_t compositeSecondaryCombinedSpecular;
   // The number of active Ray Portals (Used for Ray Portal sampling). Always <= RAY_PORTAL_MAX_COUNT
   uint8_t numActiveRayPortals;
-  uint8_t pad0;
+  uint8_t darkenedSkyeForceCompositeOutput;
 
   uint enableSeparatedDenoisers;
   uint frameIdx;

@@ -96,6 +96,7 @@ namespace dxvk {
     RTX_OPTION("rtx", bool, compositePrimaryIndirectSpecular, true, "Enables indirect lightning's specular signal for primary surfaces in the final composite.");
     RTX_OPTION("rtx", bool, compositeSecondaryCombinedDiffuse, true, "Enables combined direct and indirect lightning's diffuse signal for secondary surfaces in the final composite.");
     RTX_OPTION("rtx", bool, compositeSecondaryCombinedSpecular, true, "Enables combined direct and indirect lightning's specular signal for secondary surfaces in the final composite.");
+    RTX_OPTION("rtx", bool, darkenedSkyeForceCompositeOutput, false, "Forces RTX composite output to magenta for Darkened Skye final-output routing diagnostics.");
 
     RTX_OPTION_ARGS("rtx", bool, enableStochasticAlphaBlend, true, "Use stochastic alpha blend.",
                     args.flags = RtxOptionFlags::UserSetting);

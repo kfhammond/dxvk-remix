@@ -448,6 +448,7 @@ namespace dxvk {
     compositeArgs.compositePrimaryIndirectSpecular = compositePrimaryIndirectSpecular();
     compositeArgs.compositeSecondaryCombinedDiffuse = compositeSecondaryCombinedDiffuse();
     compositeArgs.compositeSecondaryCombinedSpecular = compositeSecondaryCombinedSpecular();
+    compositeArgs.darkenedSkyeForceCompositeOutput = darkenedSkyeForceCompositeOutput();
 
     static uint32_t s_darkenedSkyeCompositeDiagCount = 0;
     if (s_darkenedSkyeCompositeDiagCount < 120) {
@@ -460,6 +461,7 @@ namespace dxvk {
         " primaryIndirectSpecular=", static_cast<uint32_t>(compositeArgs.compositePrimaryIndirectSpecular),
         " secondaryCombinedDiffuse=", static_cast<uint32_t>(compositeArgs.compositeSecondaryCombinedDiffuse),
         " secondaryCombinedSpecular=", static_cast<uint32_t>(compositeArgs.compositeSecondaryCombinedSpecular),
+        " forceCompositeOutput=", static_cast<uint32_t>(compositeArgs.darkenedSkyeForceCompositeOutput),
         " skipDrawCallsPostRTXInjection=", RtxOptions::skipDrawCallsPostRTXInjection()));
       s_darkenedSkyeCompositeDiagCount++;
     }

@@ -566,6 +566,10 @@ void main(uint2 threadIndex : SV_DispatchThreadID, uint2 localIndex : SV_GroupTh
 
   vec4 particleLayerOutput;
   vec4 finalOutput = compositeResult(pixelCoordinate, geometryFlags, primaryLinearViewZ, primaryMiss, particleLayerOutput);
+  if (cb.darkenedSkyeForceCompositeOutput != 0)
+  {
+    finalOutput = vec4(1.0f, 0.0f, 1.0f, 1.0f);
+  }
 
   FinalOutput[pixelCoordinate] = accumulate(pixelCoordinate, finalOutput, cb.accumulationArgs, true, AccumulatedFinalOutput);
   
