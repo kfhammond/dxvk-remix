@@ -564,6 +564,7 @@ namespace dxvk {
     // Note: Only engage ray tracing when it is enabled, the camera is valid and when no shaders are currently being compiled asynchronously (as
     // trying to render before shaders are done compiling will cause Remix to block).
     if (isRaytracingEnabled && isCameraValid && !asyncShaderCompilationActive) {
+      const bool darkenedSkyeInjectHadExplicitTarget = targetImage != nullptr;
       if (targetImage == nullptr) {
         targetImage = m_state.om.renderTargets.color[0].view->image();  
       }
@@ -759,6 +760,41 @@ namespace dxvk {
           // so we can use the same blit with nearest neighbor filtering
           assert(srcImage->info().extent == targetImage->info().extent);
           blitImageHelper(this, srcImage, targetImage, VkFilter::VK_FILTER_NEAREST);
+        }
+
+        if (RtxOptions::darkenedSkyeForceInjectTargetImage()) {
+          DxvkImageViewCreateInfo darkenedSkyeTargetViewInfo = { };
+          darkenedSkyeTargetViewInfo.type = VK_IMAGE_VIEW_TYPE_2D;
+          darkenedSkyeTargetViewInfo.format = targetImage->info().format;
+          darkenedSkyeTargetViewInfo.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+          darkenedSkyeTargetViewInfo.aspect = VK_IMAGE_ASPECT_COLOR_BIT;
+          darkenedSkyeTargetViewInfo.minLevel = 0;
+          darkenedSkyeTargetViewInfo.numLevels = 1;
+          darkenedSkyeTargetViewInfo.minLayer = 0;
+          darkenedSkyeTargetViewInfo.numLayers = 1;
+
+          Rc<DxvkImageView> darkenedSkyeTargetView =
+            m_device->createImageView(targetImage, darkenedSkyeTargetViewInfo);
+
+          VkClearValue darkenedSkyeTargetClear = { };
+          darkenedSkyeTargetClear.color.float32[0] = 1.0f;
+          darkenedSkyeTargetClear.color.float32[1] = 1.0f;
+          darkenedSkyeTargetClear.color.float32[2] = 0.0f;
+          darkenedSkyeTargetClear.color.float32[3] = 1.0f;
+          clearRenderTarget(
+            darkenedSkyeTargetView,
+            VK_IMAGE_ASPECT_COLOR_BIT,
+            darkenedSkyeTargetClear);
+
+          static uint32_t s_darkenedSkyeInjectTargetDiagCount = 0;
+          if (s_darkenedSkyeInjectTargetDiagCount < 120) {
+            Logger::info(str::format(
+              "[DarkenedSkye-InjectTargetDiag] forceInjectTargetImage=1 explicitTarget=",
+              darkenedSkyeInjectHadExplicitTarget,
+              " extent=", targetImage->info().extent.width, "x", targetImage->info().extent.height,
+              " format=", targetImage->info().format));
+            s_darkenedSkyeInjectTargetDiagCount++;
+          }
         }
 
         // Log stats when an image is taken
